@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Professional, highly interactive Sales & Revenue BI Analysis Dashboard. Track key retail performance metrics, run SQL queries, parse Excel/CSV, and analyze regional sales.">
+  <title>Sales & Revenue Analytics Dashboard</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet CSS for Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Sidebar / Interactive Filter Panel -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i data-lucide="trending-up"></i>
+        </div>
+        <div class="brand-text">
+          <h1>NexusBI</h1>
+          <span>Sales & Revenue Portal</span>
+        </div>
+      </div>
+      <!-- Navigation Tabs Menu -->
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="overview">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="products">
+          <i data-lucide="box"></i>
+          <span>Product Performance</span>
+        </button>
+        <button class="nav-item" data-tab="geography">
+          <i data-lucide="map-pin"></i>
+          <span>Regional Insights</span>
+        </button>
+        <button class="nav-item" data-tab="customers">
+          <i data-lucide="users"></i>
+          <span>Customer Insights</span>
+        </button>
+        <button class="nav-item" data-tab="data-manager">
+          <i data-lucide="database"></i>
+          <span>Data Hub & SQL</span>
+        </button>
+      </nav>
+      <!-- Interactive Filters Header -->
+      <div class="filter-panel-header">
+        <h3><i data-lucide="sliders-horizontal"></i> Interactive Filters</h3>
+        <button id="reset-filters-btn" class="btn btn-icon-small" title="Reset Filters">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+      </div>
+      <!-- Filter Panel Form -->
+      <div class="filter-panel-body">
+        
+        <!-- Date Range Filter -->
+        <div class="filter-group">
+          <label class="filter-label"><i data-lucide="calendar"></i> Date Range</label>
+          <div class="date-range-inputs">
+            <div class="date-input-wrapper">
+              <span>From</span>
+              <input type="date" id="filter-start-date" value="2024-01-01">
+            </div>
+            <div class="date-input-wrapper">
+              <span>To</span>
+              <input type="date" id="filter-end-date" value="2026-05-31">
+            </div>
+          </div>
+        </div>
+        <!-- Region Filter -->
+        <div class="filter-group">
+          <label class="filter-label"><i data-lucide="globe-2"></i> Region</label>
+          <div class="custom-select-checkboxes" id="filter-regions">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+        <!-- Category Filter -->
+        <div class="filter-group">
+          <label class="filter-label"><i data-lucide="tags"></i> Product Category</label>
+          <div class="custom-select-checkboxes" id="filter-categories">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+        <!-- Product Selector -->
+        <div class="filter-group">
+          <label class="filter-label"><i data-lucide="package"></i> Specific Product</label>
+          <select class="form-select" id="filter-product">
+            <option value="All">All Products</option>
+            <!-- Dynamically populated -->
+          </select>
+        </div>
+        <!-- Customer Segment Filter -->
+        <div class="filter-group">
+          <label class="filter-label"><i data-lucide="user-check"></i> Segment</label>
+          <div class="custom-select-checkboxes" id="filter-segments">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="datasource-badge">
+          <div class="pulse-indicator green"></div>
+          <span id="active-datasource-name">Default: Seeded Mock Data</span>
+        </div>
+      </div>
+    </aside>
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Dashboard Top Header -->
+      <header class="content-header">
+        <div class="header-left">
+          <button id="toggle-sidebar-btn" class="btn btn-icon">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="header-title-area">
+            <h2 id="current-tab-title">Executive Overview</h2>
+            <p class="text-secondary">Real-time performance tracking and forecasting metrics.</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <!-- Dark/Light Theme Toggle -->
+          <button id="theme-toggle-btn" class="btn btn-icon" title="Toggle Theme">
+            <i data-lucide="sun" class="sun-icon"></i>
+            <i data-lucide="moon" class="moon-icon"></i>
+          </button>
+          
+          <!-- Quick Export Buttons -->
+          <div class="dropdown">
+            <button class="btn btn-outline" id="export-dropdown-btn">
+              <i data-lucide="download"></i> Export Data <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="dropdown-content">
+              <button onclick="exportData('csv')"><i data-lucide="file-spreadsheet"></i> Export to CSV</button>
+              <button onclick="exportData('json')"><i data-lucide="file-json"></i> Export to JSON</button>
+              <button onclick="window.print()"><i data-lucide="printer"></i> Print / Save PDF</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <!-- KPI Summary Cards Section -->
+      <section class="kpi-cards-grid">
+        <!-- KPI Card 1: Total Sales -->
+        <div class="kpi-card" id="kpi-total-sales">
+          <div class="kpi-icon-wrapper sales">
+            <i data-lucide="shopping-bag"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Total Sales Volume</span>
+            <h3 class="kpi-value" id="val-total-sales">-</h3>
+            <span class="kpi-growth text-success"><i data-lucide="arrow-up-right"></i> <span id="val-sales-growth">0.0%</span> YoY</span>
+          </div>
+        </div>
+        <!-- KPI Card 2: Total Revenue -->
+        <div class="kpi-card" id="kpi-total-revenue">
+          <div class="kpi-icon-wrapper revenue">
+            <i data-lucide="dollar-sign"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Gross Revenue</span>
+            <h3 class="kpi-value" id="val-total-revenue">-</h3>
+            <span class="kpi-growth text-success"><i data-lucide="arrow-up-right"></i> <span id="val-revenue-growth">0.0%</span> YoY</span>
+          </div>
+        </div>
+        <!-- KPI Card 3: Total Profit -->
+        <div class="kpi-card" id="kpi-total-profit">
+          <div class="kpi-icon-wrapper profit">
+            <i data-lucide="trending-up"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Net Profit</span>
+            <h3 class="kpi-value" id="val-total-profit">-</h3>
+            <span class="kpi-growth text-success"><i data-lucide="arrow-up-right"></i> <span id="val-profit-growth">0.0%</span> YoY</span>
+          </div>
+        </div>
+        <!-- KPI Card 4: Profit Margin -->
+        <div class="kpi-card" id="kpi-profit-margin">
+          <div class="kpi-icon-wrapper margin">
+            <i data-lucide="percent"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Profit Margin</span>
+            <h3 class="kpi-value" id="val-profit-margin">-</h3>
+            <span class="kpi-growth text-secondary">Efficiency Ratio</span>
+          </div>
+        </div>
+        <!-- KPI Card 5: Average Order Value -->
+        <div class="kpi-card" id="kpi-aov">
+          <div class="kpi-icon-wrapper aov">
+            <i data-lucide="calculator"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Avg Order Value</span>
+            <h3 class="kpi-value" id="val-aov">-</h3>
+            <span class="kpi-growth text-secondary">AOV Per Invoice</span>
+          </div>
+        </div>
+        <!-- KPI Card 6: Total Orders -->
+        <div class="kpi-card" id="kpi-total-orders">
+          <div class="kpi-icon-wrapper orders">
+            <i data-lucide="file-text"></i>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Total Transactions</span>
+            <h3 class="kpi-value" id="val-total-orders">-</h3>
+            <span class="kpi-growth text-success"><span id="val-orders-count">0</span> Orders</span>
+          </div>
+        </div>
+      </section>
+      <!-- Active Dashboard Tabs Content -->
+      <div class="tab-content-container">
+        
+        <!-- Tab 1: Overview Tab -->
+        <div class="tab-content active" id="tab-overview">
+          <div class="grid-layout grid-2x1">
+            <!-- Row 1 Left: Revenue Trend Analysis -->
+            <div class="card chart-card flex-grow-2">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Revenue & Profit Trend Analysis</h4>
+                  <span class="card-subtitle">Monthly and quarterly gross returns versus bottom line</span>
+                </div>
+                <div class="card-actions">
+                  <div class="btn-group" id="trend-timeframe-toggle">
+                    <button class="btn btn-outline-small active" data-timeframe="monthly">Monthly</button>
+                    <button class="btn btn-outline-small" data-timeframe="quarterly">Quarterly</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-revenue-trend" class="chart-container"></div>
+              </div>
+            </div>
+            <!-- Row 1 Right: Category Contribution -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Revenue by Product Category</h4>
+                  <span class="card-subtitle">Contribution split of core business lines</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-category-contribution" class="chart-container"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-layout grid-1x2 mt-4">
+            <!-- Row 2 Left: Sales Distribution by Segment -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Sales by Customer Segment</h4>
+                  <span class="card-subtitle">Consumer, Corporate, and Home Office splits</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-segment-distribution" class="chart-container"></div>
+              </div>
+            </div>
+            <!-- Row 2 Right: Recent Transactions Table -->
+            <div class="card table-card flex-grow-2">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Recent Transactions</h4>
+                  <span class="card-subtitle">Audit log of latest business events</span>
+                </div>
+              </div>
+              <div class="card-body scrollable-table-container">
+                <table class="data-table" id="table-recent-transactions">
+                  <thead>
+                    <tr>
+                      <th>Order ID</th>
+                      <th>Date</th>
+                      <th>Customer</th>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Region</th>
+                      <th class="text-right">Revenue</th>
+                      <th class="text-right">Profit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Tab 2: Products Tab -->
+        <div class="tab-content" id="tab-products">
+          <div class="grid-layout grid-1x1">
+            <!-- Top Row: Top Products by Revenue & Qty -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Top 10 Products by Commercial Performance</h4>
+                  <span class="card-subtitle">Comparing Total Gross Revenue and Quantity Sold</span>
+                </div>
+                <div class="card-actions">
+                  <div class="btn-group" id="product-metric-toggle">
+                    <button class="btn btn-outline-small active" data-metric="revenue">By Revenue</button>
+                    <button class="btn btn-outline-small" data-metric="quantity">By Quantity Sold</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-top-products" class="chart-container"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-layout grid-2x1 mt-4">
+            <!-- Bottom Left: Product Profitability Analysis -->
+            <div class="card chart-card flex-grow-2">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Product Profitability Scatter Analysis</h4>
+                  <span class="card-subtitle">Visualizing Sales Volume, Average Margin, and Profitability</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-product-profitability" class="chart-container"></div>
+              </div>
+            </div>
+            <!-- Bottom Right: Category Performance Metrics -->
+            <div class="card table-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Category Deep Dive</h4>
+                  <span class="card-subtitle">Volume, margin & profit ratios by classification</span>
+                </div>
+              </div>
+              <div class="card-body scrollable-table-container">
+                <table class="data-table" id="table-category-summary">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th class="text-right">Revenue</th>
+                      <th class="text-right">Profit</th>
+                      <th class="text-right">Margin</th>
+                      <th class="text-right">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Tab 3: Geography Tab -->
+        <div class="tab-content" id="tab-geography">
+          <div class="grid-layout grid-2x1">
+            <!-- Map Card -->
+            <div class="card map-card flex-grow-2">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Geographical Revenue Distribution Map</h4>
+                  <span class="card-subtitle">Pinpointing sales orders and volume density across regions</span>
+                </div>
+              </div>
+              <div class="card-body p-0">
+                <div id="geography-map" style="height: 450px; width: 100%;"></div>
+              </div>
+            </div>
+            <!-- Regional Breakout -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Regional Sales & Profit Comparison</h4>
+                  <span class="card-subtitle">Breakdown of gross returns vs margin capture</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-regional-performance" class="chart-container"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Regional Details Table -->
+          <div class="card table-card mt-4">
+            <div class="card-header">
+              <div>
+                <h4 class="card-title">State-level Geographic Breakdown</h4>
+                <span class="card-subtitle">Commercial density metrics aggregated by State</span>
+              </div>
+            </div>
+            <div class="card-body scrollable-table-container">
+              <table class="data-table" id="table-regional-states">
+                <thead>
+                  <tr>
+                    <th>State</th>
+                    <th>Region</th>
+                    <th class="text-right">Transactions</th>
+                    <th class="text-right">Total Quantity</th>
+                    <th class="text-right">Total Revenue</th>
+                    <th class="text-right">Total Profit</th>
+                    <th class="text-right">Profit Margin</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- Tab 4: Customers Tab -->
+        <div class="tab-content" id="tab-customers">
+          <div class="grid-layout grid-1x2">
+            <!-- Customer Loyalty (New vs Repeat) -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Customer Retention Profile</h4>
+                  <span class="card-subtitle">New vs. Repeat Customer share of Transactions</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-customer-loyalty" class="chart-container"></div>
+              </div>
+            </div>
+            <!-- Segment Split -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title">Segment Contribution Splits</h4>
+                  <span class="card-subtitle">Distribution of profit capture by client profile</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="chart-customer-segment-profit" class="chart-container"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Top Customers Table -->
+          <div class="card table-card mt-4">
+            <div class="card-header">
+              <div>
+                <h4 class="card-title">Key Accounts & Customer Lifetime Value (LTV)</h4>
+                <span class="card-subtitle">Ranking top customer entities by commercial volume and margins</span>
+              </div>
+            </div>
+            <div class="card-body scrollable-table-container">
+              <table class="data-table" id="table-top-customers">
+                <thead>
+                  <tr>
+                    <th>Customer Name</th>
+                    <th>Segment</th>
+                    <th class="text-right">Total Orders</th>
+                    <th class="text-right">Total Quantity</th>
+                    <th class="text-right">Gross Revenue</th>
+                    <th class="text-right">Gross Profit</th>
+                    <th class="text-right">Average Order Value</th>
+                    <th class="text-right">Profit Margin</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- Tab 5: Data Manager & SQL Hub -->
+        <div class="tab-content" id="tab-data-manager">
+          <div class="grid-layout grid-1x2">
+            <!-- Data Sources Integration -->
+            <div class="card shadow-sm">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title"><i data-lucide="file-up" class="text-primary mr-1"></i> File Integration</h4>
+                  <span class="card-subtitle">Load files client-side to dynamically update the dashboard</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="upload-zone" id="upload-zone">
+                  <i data-lucide="upload-cloud" class="upload-icon"></i>
+                  <h5>Drag and drop Excel or CSV file here</h5>
+                  <p class="text-secondary text-sm">Supports Excel (.xlsx) and CSV files</p>
+                  <input type="file" id="file-uploader" accept=".csv, .xlsx" style="display: none;">
+                  <button class="btn btn-primary" onclick="document.getElementById('file-uploader').click()">
+                    Browse Files
+                  </button>
+                </div>
+                <div id="file-progress-area" class="mt-3" style="display: none;">
+                  <div class="file-info-badge">
+                    <i data-lucide="file-text"></i>
+                    <div>
+                      <span id="file-progress-name">sales_report.csv</span>
+                      <small id="file-progress-size">24.5 KB</small>
+                    </div>
+                  </div>
+                  <div class="progress-bar-wrapper">
+                    <div class="progress-bar-fill" id="file-progress-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Database Connections (Simulated) -->
+            <div class="card shadow-sm">
+              <div class="card-header">
+                <div>
+                  <h4 class="card-title"><i data-lucide="plug-2" class="text-primary mr-1"></i> Database Connections</h4>
+                  <span class="card-subtitle">Configure integrations to live enterprise databases</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <form id="db-connection-form" onsubmit="connectDatabase(event)">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label class="form-label">Database Type</label>
+                      <select class="form-select" id="db-type">
+                        <option value="postgresql">PostgreSQL</option>
+                        <option value="mysql">MySQL</option>
+                        <option value="sqlserver">Microsoft SQL Server</option>
+                        <option value="oracle">Oracle Database</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Host/Connection String</label>
+                      <input type="text" class="form-input" id="db-host" placeholder="localhost:5432" required value="db-nexus.enterprise.internal">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Database Name</label>
+                      <input type="text" class="form-input" id="db-name" placeholder="sales_analytics" required value="nexus_sales">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Username</label>
+                      <input type="text" class="form-input" id="db-user" placeholder="postgres" required value="bi_analyst">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Password</label>
+                      <input type="password" class="form-input" id="db-pass" placeholder="••••••••" required value="password123">
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary mt-3 w-100" id="db-connect-btn">
+                    <i data-lucide="link"></i> Connect Database
+                  </button>
+                </form>
+                <div id="db-connection-status" class="connection-status-banner mt-3" style="display: none;">
+                  <!-- Connection feedback -->
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- SQLite Query Console (Powered by sql.js) -->
+          <div class="card mt-4">
+            <div class="card-header sql-console-header">
+              <div>
+                <h4 class="card-title"><i data-lucide="terminal" class="text-primary mr-1"></i> Interactive SQL Query Terminal</h4>
+                <span class="card-subtitle">Run standard ANSI SQL queries directly against the active memory database table: <code>orders</code></span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-outline-small" onclick="loadSQLPreset('select-all')">Select All</button>
+                <button class="btn btn-outline-small" onclick="loadSQLPreset('category-revenue')">Category Revenue</button>
+                <button class="btn btn-outline-small" onclick="loadSQLPreset('region-profit')">Region Margin</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="sql-console-grid">
+                <!-- Editor -->
+                <div class="sql-editor-pane">
+                  <div class="editor-header">
+                    <span>SQL Query Editor</span>
+                    <span class="sql-engine-label"><span class="pulse-indicator blue"></span> sql.js engine (SQLite v3)</span>
+                  </div>
+                  <textarea id="sql-query-input" class="sql-textarea" rows="6">SELECT 
+  Category, 
+  SUM(Revenue) as Total_Revenue, 
+  SUM(Profit) as Total_Profit,
+  ROUND((SUM(Profit) / SUM(Revenue)) * 100, 2) as Profit_Margin_Pct,
+  SUM(Quantity) as Items_Sold
+FROM orders 
+GROUP BY Category 
+ORDER BY Total_Revenue DESC;</textarea>
+                  <div class="sql-action-row">
+                    <button class="btn btn-primary" id="run-sql-btn" onclick="executeSQLQuery()">
+                      <i data-lucide="play"></i> Execute Query
+                    </button>
+                    <span id="sql-execution-feedback" class="text-sm text-secondary"></span>
+                  </div>
+                </div>
+                <!-- Database Schema Reference -->
+                <div class="sql-schema-pane">
+                  <div class="editor-header">
+                    <span>Database Schema (orders table)</span>
+                  </div>
+                  <div class="schema-list">
+                    <div class="schema-item"><strong>Order ID</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Order Date</strong> <span>TEXT (YYYY-MM-DD)</span></div>
+                    <div class="schema-item"><strong>Customer Name</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Segment</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Customer Type</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Product Name</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Category</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Region</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>State</strong> <span>TEXT</span></div>
+                    <div class="schema-item"><strong>Quantity</strong> <span>INTEGER</span></div>
+                    <div class="schema-item"><strong>Unit Price</strong> <span>REAL</span></div>
+                    <div class="schema-item"><strong>Unit Cost</strong> <span>REAL</span></div>
+                    <div class="schema-item"><strong>Revenue</strong> <span>REAL</span></div>
+                    <div class="schema-item"><strong>Profit</strong> <span>REAL</span></div>
+                  </div>
+                </div>
+              </div>
+              <!-- SQL Results Grid -->
+              <div class="sql-results-pane mt-3">
+                <div class="editor-header">
+                  <span>Query Execution Results</span>
+                  <span id="sql-row-count" class="text-xs text-secondary">0 rows returned</span>
+                </div>
+                <div class="sql-results-table-container">
+                  <table class="data-table sql-results-table" id="sql-results-table">
+                    <thead>
+                      <tr>
+                        <!-- Query columns -->
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="text-center text-secondary py-4">Click "Execute Query" to see results here.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <!-- ApexCharts Library -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <!-- Leaflet JS Library for Maps -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Excel & CSV Parsing Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <!-- sql.js (WebAssembly SQLite) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+  <!-- Data files -->
+  <script src="data-mock.js"></script>
+  <!-- Core App Controller -->
+  <script src="app.js"></script>
+</body>
+</html>
